@@ -80,7 +80,7 @@ export const HeaderBar: React.FC<Props> = ({
             </div>
             <div>
               <div className="flex items-center gap-1.5 text-sm font-extrabold tracking-tight text-white">
-                A 股全周期策略工作台
+                隆神策略
                 <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
                   纯做多 · 无杠杆
                 </span>

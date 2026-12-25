@@ -1,6 +1,6 @@
 {
   "appId": "com.ashare.strategyhub",
-  "appName": "A股全周期策略",
+  "appName": "隆神策略",
   "webDir": "dist/client",
   "server": {
     "androidScheme": "https"

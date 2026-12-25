@@ -1,6 +1,6 @@
 {
-  "name": "A股全周期策略工作台",
-  "short_name": "A股策略台",
+  "name": "隆神策略",
+  "short_name": "隆神策略",
   "description": "A股1/3/5/10/20/30/60天纯做多策略与16套冠军策略赛马工作台",
   "start_url": "/",
   "display": "standalone",

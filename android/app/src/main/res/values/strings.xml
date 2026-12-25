@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">A股全周期策略</string>
-    <string name="title_activity_main">A股全周期策略</string>
+    <string name="app_name">隆神策略</string>
+    <string name="title_activity_main">隆神策略</string>
     <string name="package_name">com.ashare.strategyhub</string>
     <string name="custom_url_scheme">com.ashare.strategyhub</string>
 </resources>
