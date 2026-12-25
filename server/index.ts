@@ -20,6 +20,12 @@ import { AShareTournamentEngine } from './engine/tournament.js';
 import { AShareFeed, BENCHMARK_STOCKS, classifyAShareCode } from './feeds/ashare.js';
 import { MarketOverviewService } from './feeds/news.js';
 import { TunnelManager } from './tunnel.js';
+import { filterIndicatorCandidates, loadIndicatorSeries } from './engine/custom-screener.js';
+import { parseIndicatorQuery } from '../shared/screener-expression.js';
+import { marketCode, officialTencentBackup } from './feeds/screener-backup.js';
+import { inspectStockStrategies } from './engine/stock-strategy-audit.js';
+import { evaluateQualityUniverse } from './engine/quality-value.js';
+import { defaultScreenerFacets, readFacets, readScreenMode, screenAShares } from './engine/screener.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -245,6 +251,96 @@ app.post('/api/generate', async (req, res) => {
     res.status(500).json({ error: String(err) });
   }
 });
+
+
+const screenActive = new Map<string, { key: string; task: ReturnType<typeof screenAShares> }>();
+const screenCache = new Map<string, { finish: number; data: Awaited<ReturnType<typeof screenAShares>> }>();
+const screenHistory = new Map<string, Awaited<ReturnType<typeof screenAShares>>>();
+app.post('/api/screener', async (req, res) => {
+  let facets, mode;
+  try {
+    mode = readScreenMode(req.body?.mode);
+    facets = mode === 'balanced' ? readFacets(req.body?.facets) : [...defaultScreenerFacets];
+  } catch (err) {
+    return res.status(400).json({ error: err instanceof Error ? err.message : '筛选条件无效' });
+  }
+  const key = mode + ':' + (mode === 'balanced' ? facets.sort().join(',') : '');
+  const cached = screenCache.get(key);
+  const maxAge = mode === 'balanced' ? 60_000 : 5 * 60_000;
+  if (cached && Date.now() - cached.finish < maxAge) return res.json(cached.data);
+  const active = screenActive.get(mode);
+  if (active && active.key !== key) return res.status(429).json({ error: '该模式的另一组条件正在扫描，请稍后重试。' });
+  const task = active?.task ?? screenAShares(facets, undefined, undefined, mode === 'balanced' ? 88_000 : 240_000, officialTencentBackup, mode, evaluateQualityUniverse);
+  screenActive.set(mode, { key, task });
+  try {
+    const data = await task;
+    screenCache.set(key, { finish: Date.now(), data });
+    if (screenHistory.size >= 48) screenHistory.delete(screenHistory.keys().next().value!);
+    screenHistory.set(key + ':' + data.finish, data);
+    res.json(data);
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : '数据源暂时不可用，请稍后重试。' });
+  } finally {
+    if (screenActive.get(mode)?.task === task) screenActive.delete(mode);
+  }
+});
+
+const stockAuditActive = new Map<string, ReturnType<typeof inspectStockStrategies>>();
+app.post('/api/screener/stock', async (req, res) => {
+  const code = req.body?.code;
+  if (typeof code !== 'string' || !marketCode(code)) return res.status(400).json({ error: '请输入沪深京 A 股的6位股票代码。' });
+  let task = stockAuditActive.get(code);
+  if (!task) {
+    if (stockAuditActive.size >= 2) return res.status(429).json({ error: '当前已有核对在运行，请稍后再试。' });
+    task = inspectStockStrategies(code);
+    stockAuditActive.set(code, task);
+  }
+  try {
+    res.json(await task);
+  } catch {
+    res.status(502).json({ error: '暂时未能核对这只股票，请稍后再试。没有用其他股票替代。' });
+  } finally {
+    if (stockAuditActive.get(code) === task) stockAuditActive.delete(code);
+  }
+});
+const activeIndicatorFilters = new Map<string, ReturnType<typeof filterIndicatorCandidates>>();
+const indicatorFilterCache = new Map<string, { at: number; result: Awaited<ReturnType<typeof filterIndicatorCandidates>> }>();
+app.post('/api/screener/custom', async (req, res) => {
+  try {
+    const mode = readScreenMode(req.body?.mode);
+    const facets = mode === 'balanced' ? readFacets(req.body?.facets) : [];
+    const query = parseIndicatorQuery(req.body?.expression);
+    const baseFinish = req.body?.baseFinish;
+    if (!Number.isSafeInteger(baseFinish) || baseFinish <= 0) return res.status(400).json({ error: '缺少原榜单的时间，不能核对自定义条件。' });
+    const baseKey = mode + ':' + facets.sort().join(',') + ':' + baseFinish;
+    const base = screenHistory.get(baseKey);
+    if (!base || Date.now() - base.finish > 30 * 60_000) {
+      return res.status(409).json({ error: '这份原榜单已过期。请先点「重新筛选」，再核对自定义条件。' });
+    }
+    const key = baseKey + ':' + query.key;
+    const cached = indicatorFilterCache.get(key);
+    if (cached && Date.now() - cached.at < 5 * 60_000) return res.json(cached.result);
+    let task = activeIndicatorFilters.get(key);
+    if (!task) {
+      if (activeIndicatorFilters.size >= 3) return res.status(429).json({ error: '其他自定义核对正在运行，请稍后重试。' });
+      task = filterIndicatorCandidates(base, query, loadIndicatorSeries(base, officialTencentBackup), AbortSignal.timeout(100_000));
+      activeIndicatorFilters.set(key, task);
+    }
+    try {
+      const result = await task;
+      if (indicatorFilterCache.size >= 48) indicatorFilterCache.delete(indicatorFilterCache.keys().next().value!);
+      indicatorFilterCache.set(key, { at: Date.now(), result });
+      res.json(result);
+    } catch {
+      res.status(502).json({ error: '未能完成自定义核对，没有用未核验的股票替代。' });
+    } finally {
+      if (activeIndicatorFilters.get(key) === task) activeIndicatorFilters.delete(key);
+    }
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : '自定义条件无效。' });
+  }
+});
+
 
 app.get('/api/tournament', (_req, res) => {
   res.json(tournament.getOverview());

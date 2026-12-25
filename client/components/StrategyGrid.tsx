@@ -61,7 +61,7 @@ export const StrategyGrid: React.FC<Props> = ({
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <span className="truncate text-xs font-extrabold text-white">
-              {stockName} ({stockCode})
+              周期策略
             </span>
             {overallAction && overallActionCn && (
               <span
@@ -73,23 +73,20 @@ export const StrategyGrid: React.FC<Props> = ({
               </span>
             )}
           </div>
-          <div className="mt-0.5 text-[10px] text-slate-400">
-            7 周期纯做多点位 · 点击卡片联动左侧 K 线画线
-          </div>
         </div>
 
         <button
           type="button"
           disabled={loading}
           onClick={onGenerate}
-          className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-gradient-to-r from-rose-500 to-amber-500 px-3 py-1.5 text-xs font-extrabold text-white shadow-md shadow-rose-500/20 transition hover:brightness-110 disabled:opacity-60"
+          className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-teal-400 px-3 py-1.5 text-xs font-extrabold text-slate-950 transition hover:brightness-110 disabled:opacity-60"
         >
           {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-          一键生成策略
+          生成策略
         </button>
       </div>
 
-      {/* 手机端专属：7 周期横滑胶囊 + 当前周期大号清晰卡片（单手大拇指秒切） */}
+      {/* 手机端专属：5 周期横滑胶囊 + 当前周期大号清晰卡片（单手大拇指秒切） */}
       {(() => {
         const active = cards.find((c) => c.period === selectedPeriod) ?? cards[0];
         if (!active) return null;
@@ -106,7 +103,7 @@ export const StrategyGrid: React.FC<Props> = ({
                     onClick={() => onSelectPeriod(c.period)}
                     className={`shrink-0 cursor-pointer rounded-full border px-3 py-1 text-xs font-bold transition ${
                       isSel
-                        ? 'border-rose-400 bg-rose-500 text-white shadow-sm'
+                        ? 'border-teal-400 bg-teal-400 text-slate-950'
                         : 'border-slate-700 bg-slate-900 text-slate-300'
                     }`}
                   >
@@ -126,13 +123,13 @@ export const StrategyGrid: React.FC<Props> = ({
 
               <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs tabular-nums">
                 <div className="rounded-lg bg-slate-950/80 p-2">
-                  <div className="text-[10px] text-slate-400">建议进场低吸区</div>
+                  <div className="text-[10px] text-slate-400">进场区间</div>
                   <div className="mt-0.5 text-sm font-black text-amber-300">
                     ¥{active.entryZoneLow.toFixed(2)} ~ {active.entryZoneHigh.toFixed(2)}
                   </div>
                 </div>
                 <div className="rounded-lg bg-slate-950/80 p-2">
-                  <div className="text-[10px] text-slate-400">防守止损位</div>
+                  <div className="text-[10px] text-slate-400">止损位</div>
                   <div className="mt-0.5 text-sm font-black text-emerald-400">
                     ¥{active.stopLoss.toFixed(2)} (-{active.stopLossPct.toFixed(1)}%)
                   </div>
@@ -162,7 +159,7 @@ export const StrategyGrid: React.FC<Props> = ({
         );
       })()}
 
-      {/* 电脑端：7 周期紧凑卡片竖排全览 */}
+      {/* 电脑端：5 周期紧凑卡片竖排全览 */}
       <div className="mt-2 hidden flex-1 space-y-1.5 overflow-y-auto pr-0.5 lg:block">
         {cards.map((c) => {
           const isSelected = c.period === selectedPeriod;

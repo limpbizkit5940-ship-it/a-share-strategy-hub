@@ -10,12 +10,13 @@
     "build:server": "tsc -p tsconfig.server.json",
     "build": "npm run build:client && npm run build:server",
     "start": "node dist/server/server/index.js",
-    "test": "tsx --test server/tests/engine.test.ts"
+    "test": "tsx --test server/tests/engine.test.ts server/tests/screener.test.ts server/tests/quality-value.test.ts server/tests/custom-screener.test.ts server/tests/stock-strategy-audit.test.ts server/tests/screener-transport.test.ts"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",
     "@capacitor/cli": "^9.2.1",
     "@capacitor/core": "^9.2.1",
+    "@kamuira/stock-analyzer": "1.4.1",
     "cors": "^2.8.5",
     "express": "^4.21.2",
     "lucide-react": "^0.468.0",

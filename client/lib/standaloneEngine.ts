@@ -329,7 +329,7 @@ export async function nativeFetchDashboard(): Promise<DashboardSnapshot> {
 function buildInstantTournament(candles: Candle[]): TournamentOverview {
   const buckets: TournamentBucketView[] = HOLDING_PERIODS.map((period) => {
     const meta = HOLDING_PERIOD_META[period];
-    const strategies: TournamentStrategyState[] = A_SHARE_STRATEGIES.map((s) => {
+    const strategies = A_SHARE_STRATEGIES.map((s): TournamentStrategyState => {
       let wins = 0;
       let losses = 0;
       let equity = 100;

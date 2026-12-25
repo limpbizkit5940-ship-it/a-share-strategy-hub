@@ -1,4 +1,8 @@
+import type { StockStrategyReport } from '../../shared/stock-strategy-report';
+import type { CustomFilterResult } from '../../server/engine/custom-screener';
 import { Capacitor } from '@capacitor/core';
+import type { ScreenMode, ScreenerFacet, ScreenResult } from '../../server/engine/screener';
+import { nativeFilterScreenStocks, nativeInspectScreenStock, nativeScanScreenStocks } from './nativeScreener';
 import {
   Candle,
   ChartInterval,
@@ -113,4 +117,40 @@ export async function stopTunnel(): Promise<TunnelStatus> {
     return { active: false, starting: false, publicUrl: null, localUrl: '手机直连模式', lanUrls: [], error: null };
   }
   return jsonFetch<TunnelStatus>('/api/tunnel/stop', { method: 'POST' });
+}
+
+export async function scanStocks(facets: ScreenerFacet[], mode: ScreenMode = 'balanced'): Promise<ScreenResult> {
+  if (isStandaloneNative()) return nativeScanScreenStocks(facets, mode);
+  const res = await fetch('/api/screener', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ facets, mode })
+  });
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(payload?.error ?? '选股暂不可用，请重试。');
+  return payload;
+}
+
+export async function filterScreenStocks(base: ScreenResult, expression: string): Promise<CustomFilterResult> {
+  if (isStandaloneNative()) return nativeFilterScreenStocks(base, expression);
+  const res = await fetch('/api/screener/custom', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mode: base.mode ?? 'balanced', facets: base.facets, baseFinish: base.finish, expression })
+  });
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(payload?.error ?? '自定义核对失败，请重试。');
+  return payload;
+}
+
+export async function inspectScreenStock(code: string): Promise<StockStrategyReport> {
+  if (isStandaloneNative()) return nativeInspectScreenStock(code);
+  const res = await fetch('/api/screener/stock', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code })
+  });
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(payload?.error ?? '这只股票暂时无法核对，请重试。');
+  return payload;
 }
