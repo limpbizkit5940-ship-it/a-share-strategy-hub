@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Activity, Globe, Search, Trophy, TrendingUp } from 'lucide-react';
 import { StockQuote, StockSearchItem, TunnelStatus } from '../../shared/types';
-import { searchStocks } from '../lib/api';
+import { searchStocks, isStandaloneNative } from '../lib/api';
 
 interface Props {
   activeTab: 'workbench' | 'arena';
@@ -28,6 +28,7 @@ export const HeaderBar: React.FC<Props> = ({
   const [results, setResults] = useState<StockSearchItem[]>([]);
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement | null>(null);
+  const standalone = isStandaloneNative();
 
   useEffect(() => {
     let alive = true;
@@ -71,12 +72,12 @@ export const HeaderBar: React.FC<Props> = ({
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#0B1120]/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-5">
-        {/* 左侧品牌 + 页面切换 */}
+      <div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-5 sm:py-2.5">
+        {/* 左侧品牌 + 页面切换（手机端底部已有导航栏，顶部精简省空间） */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-rose-500 to-amber-500 text-white shadow-lg shadow-rose-500/20">
-              <TrendingUp className="h-4.5 w-4.5" />
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-rose-500 to-amber-500 text-white shadow-lg shadow-rose-500/20">
+              <TrendingUp className="h-[18px] w-[18px]" />
             </div>
             <div>
               <div className="flex items-center gap-1.5 text-sm font-extrabold tracking-tight text-white">
@@ -91,7 +92,7 @@ export const HeaderBar: React.FC<Props> = ({
             </div>
           </div>
 
-          <nav className="ml-1 flex items-center rounded-lg border border-slate-800 bg-slate-900/80 p-0.5 text-xs">
+          <nav className="ml-1 hidden items-center rounded-lg border border-slate-800 bg-slate-900/80 p-0.5 text-xs md:flex">
             <button
               type="button"
               onClick={() => onTabChange('workbench')}
@@ -159,37 +160,45 @@ export const HeaderBar: React.FC<Props> = ({
           )}
         </div>
 
-        {/* 右侧状态 + 公网网址 */}
+        {/* 右侧状态 + 公网网址（手机独立 App 只显示直连状态） */}
         <div className="flex items-center gap-2">
-          <div className="hidden items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1 text-[11px] xl:flex">
+          <div
+            className={`items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1 text-[11px] ${
+              standalone ? 'flex' : 'hidden xl:flex'
+            }`}
+          >
             <span
               className={`h-2 w-2 rounded-full ${
                 feedConnected ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-amber-400'
               }`}
             />
-            <span className="text-slate-300">{feedConnected ? 'A股实时行情已连' : '行情连接中'}</span>
+            <span className="text-slate-300">
+              {feedConnected ? (standalone ? '直连实时' : 'A股实时行情已连') : '连接中'}
+            </span>
           </div>
 
-          <button
-            type="button"
-            onClick={onOpenTunnelModal}
-            className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
-              tunnel.active
-                ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
-                : 'border-slate-700 bg-slate-900 text-slate-200 hover:border-rose-400/60'
-            }`}
-          >
-            <Globe className="h-3.5 w-3.5" />
-            {tunnel.active ? '公网已开启' : '手机公网网址'}
-          </button>
+          {!standalone && (
+            <button
+              type="button"
+              onClick={onOpenTunnelModal}
+              className={`hidden cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition md:flex ${
+                tunnel.active
+                  ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
+                  : 'border-slate-700 bg-slate-900 text-slate-200 hover:border-rose-400/60'
+              }`}
+            >
+              <Globe className="h-3.5 w-3.5" />
+              {tunnel.active ? '公网已开启' : '手机公网网址'}
+            </button>
+          )}
         </div>
       </div>
 
-      {/* 热门自选快捷条（一秒切换） */}
+      {/* 热门自选快捷条（单行横向滑动，一秒切换） */}
       {watchlist.length > 0 && (
         <div className="border-t border-slate-800/60 bg-[#090D16]/70">
-          <div className="mx-auto flex max-w-[1480px] items-center gap-1.5 overflow-x-auto px-4 py-1.5 sm:px-5">
-            <span className="shrink-0 text-[10px] font-semibold text-slate-500">快捷切换：</span>
+          <div className="mx-auto flex max-w-[1480px] flex-nowrap items-center gap-1.5 overflow-x-auto px-3 py-1.5 sm:px-5">
+            <span className="shrink-0 text-[10px] font-semibold text-slate-500">快捷：</span>
             {watchlist.map((w) => {
               const isSelected = w.code === selectedCode;
               const isUp = w.changePct >= 0;

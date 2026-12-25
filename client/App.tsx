@@ -267,8 +267,8 @@ export default function App() {
         )}
       </main>
 
-      {/* 临时公网网址弹窗 */}
-      {tunnelModalOpen && (
+      {/* 临时公网网址弹窗（仅电脑网页模式） */}
+      {!isStandaloneNative() && tunnelModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
           <div className="w-full max-w-lg rounded-2xl border border-slate-700 bg-[#111827] p-6 shadow-2xl">
             <div className="flex items-center justify-between">
@@ -407,7 +407,7 @@ export default function App() {
             activeTab === 'workbench' ? 'text-rose-400' : 'text-slate-400'
           }`}
         >
-          <Activity className="h-4.5 w-4.5" />
+          <Activity className="h-[18px] w-[18px]" />
           策略工作台
         </button>
         <button
@@ -417,19 +417,21 @@ export default function App() {
             activeTab === 'arena' ? 'text-amber-400' : 'text-slate-400'
           }`}
         >
-          <Trophy className="h-4.5 w-4.5" />
+          <Trophy className="h-[18px] w-[18px]" />
           策略赛马场
         </button>
-        <button
-          type="button"
-          onClick={() => setTunnelModalOpen(true)}
-          className={`flex flex-1 flex-col items-center gap-0.5 text-[11px] font-bold ${
-            dashboard.tunnel.active ? 'text-emerald-400' : 'text-slate-400'
-          }`}
-        >
-          <Globe className="h-4.5 w-4.5" />
-          手机访问
-        </button>
+        {!isStandaloneNative() && (
+          <button
+            type="button"
+            onClick={() => setTunnelModalOpen(true)}
+            className={`flex flex-1 flex-col items-center gap-0.5 text-[11px] font-bold ${
+              dashboard.tunnel.active ? 'text-emerald-400' : 'text-slate-400'
+            }`}
+          >
+            <Globe className="h-[18px] w-[18px]" />
+            手机访问
+          </button>
+        )}
       </nav>
     </div>
   );

@@ -1,11 +1,14 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-@layer base {
-  body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-    background-color: #090d16;
-    color: #f1f5f9;
-  }
+html,
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background-color: #090d16;
+  color: #f1f5f9;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .tabular-nums {
@@ -15,7 +18,7 @@
 /* 自定义暗色滚动条 */
 ::-webkit-scrollbar {
   width: 6px;
-  height: 6px;
+  height: 4px;
 }
 ::-webkit-scrollbar-track {
   background: #0b1120;
@@ -26,4 +29,9 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #334766;
+}
+
+/* 手机端横向滚动更丝滑 */
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
 }
