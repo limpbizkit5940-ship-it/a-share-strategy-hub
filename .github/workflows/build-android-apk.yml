@@ -25,13 +25,15 @@ jobs:
 
       - name: Install dependencies & build web
         run: |
-          npm ci || npm install
+          rm -f package-lock.json
+          npm install --no-audit --no-fund
           npm run build:client
           npx cap sync android
 
       - name: Build Debug APK
         working-directory: android
         run: |
+          sed -i 's/\r$//' gradlew
           chmod +x gradlew
           ./gradlew assembleDebug
 
