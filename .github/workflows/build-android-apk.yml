@@ -23,12 +23,16 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Install dependencies & build web
+      - name: Install npm dependencies
         run: |
           rm -f package-lock.json
           npm install --no-audit --no-fund
-          npm run build:client
-          npx cap sync android
+
+      - name: Build web client
+        run: npm run build:client
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
 
       - name: Build Debug APK
         working-directory: android
@@ -40,5 +44,5 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: A股全周期策略-Android-APK
+          name: A-Share-Strategy-Hub-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk

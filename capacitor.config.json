@@ -1,0 +1,13 @@
+{
+  "appId": "com.ashare.strategyhub",
+  "appName": "A股全周期策略",
+  "webDir": "dist/client",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}
